@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مطبعة الدار العربية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: one working column — inputs card, sheet preview beside it on wide screens, big total + breakdown below. */
+:root {
+  --paper: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #16191f;
+  --muted: #5d6573;
+  --line: #dde1e8;
+  --accent: #c2185b;        /* process magenta */
+  --accent-soft: #fbe6ee;
+  --sheet: #eef1f5;
+  --piece: #c2185b33;
+  --error: #b42318;
+  --error-soft: #fdecea;
+  --font-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12141a; --surface: #1b1e26; --ink: #eef0f4; --muted: #a2a9b6; --line: #2d323d;
+    --accent: #f06292; --accent-soft: #3a1d2a; --sheet: #242833; --piece: #f0629240;
+    --error: #ff8a80; --error-soft: #3a1f1f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12141a; --surface: #1b1e26; --ink: #eef0f4; --muted: #a2a9b6; --line: #2d323d;
+  --accent: #f06292; --accent-soft: #3a1d2a; --sheet: #242833; --piece: #f0629240;
+  --error: #ff8a80; --error-soft: #3a1f1f; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-inline: 16px; padding-block: 24px 40px;
+}
+.wrap { max-width: 880px; margin: 0 auto; display: grid; gap: 20px; }
+header h1 { margin: 0; font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
+header #intro { margin: 0; }
+header h1.brand { margin: 0 0 0 auto; font-size: clamp(2rem, 7vw, 2.9rem); line-height: 1.2; text-align: right; color: #d32f2f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) header h1.brand { color: #ff6b6b; } }
+:root[data-theme="dark"] header h1.brand { color: #ff6b6b; }
+.ar { font-size: .9em; color: var(--muted); font-weight: 500; }
+
+.top { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 680px) { .top { grid-template-columns: 1fr; } }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.card h2 { margin: 0 0 14px; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+
+.fields { display: grid; gap: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+label { display: grid; gap: 6px; font-weight: 600; font-size: .95rem; }
+.inputbox { position: relative; }
+input[type=number] {
+  width: 100%; font: 600 1.25rem var(--font-num); color: var(--ink);
+  background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px;
+  padding: 10px 44px 10px 12px; font-variant-numeric: tabular-nums;
+}
+input[type=number]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+input.bad { border-color: var(--error); }
+.unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .85rem; pointer-events: none; }
+.hint { font-size: .82rem; color: var(--muted); font-weight: 400; }
+.err { background: var(--error-soft); color: var(--error); border-radius: 8px; padding: 10px 12px; font-size: .9rem; font-weight: 500; }
+
+.sheetbox { display: grid; gap: 10px; }
+.sheet-svg { width: 100%; height: auto; display: block; }
+.sheet-caption { font-size: .85rem; color: var(--muted); }
+
+.total { display: grid; gap: 4px; border-color: var(--accent); }
+.total .label { font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.total .amount { font: 600 clamp(2rem, 7vw, 3rem) var(--font-num); color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; overflow-wrap: anywhere; }
+.total .amount small { font: 600 1rem var(--font-body); color: var(--muted); margin-left: 6px; }
+.total .per { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+button {
+  font: 600 .95rem var(--font-body); color: #fff; background: var(--accent);
+  border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+.copied { font-size: .9rem; color: var(--muted); }
+
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+td, th { padding: 9px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+th { font-size: .78rem; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+td.num, th.num { text-align: right; font-family: var(--font-num); }
+tr.sum td { border-bottom: 0; font-weight: 700; padding-top: 12px; }
+tr.active td { background: var(--accent-soft); font-weight: 600; }
+tr.active td:first-child { border-radius: 6px 0 0 6px; }
+tr.active td:last-child { border-radius: 0 6px 6px 0; }
+.scroll { overflow-x: auto; }
+.bottom { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; }
+@media (max-width: 680px) { .bottom { grid-template-columns: 1fr; } }
+footer { font-size: .82rem; color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) { .piece-rect { transition: all .2s ease; } }
+#h-rate ~ .hint { margin: 10px 0 0; }
+
+/* Tabs: UV flatbed | Flex with frame */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.tab {
+  flex: 1 1 200px; min-height: 48px; background: transparent; color: var(--ink);
+  border: 0; border-radius: 8px; padding: 10px 14px; font: 600 1rem var(--font-body); text-align: center;
+}
+.tab .ar { display: block; font-size: .82rem; }
+.tab[aria-selected="true"] { background: var(--accent); color: #fff; }
+.tab[aria-selected="true"] .ar { color: #ffffffd0; }
+.tab:not([aria-selected="true"]):hover { background: var(--accent-soft); }
+.panel { display: grid; gap: 20px; }
+.panel[hidden] { display: none !important; }
+
+/* Flex: three cost sections */
+.parts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+@media (max-width: 680px) { .parts { grid-template-columns: 1fr; } }
+.part { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 2px; }
+.part .t { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.part .v { font: 600 1.3rem var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.part .d { font-size: .82rem; color: var(--muted); }
+.barnote { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: -4px; }
+button.small { padding: 6px 12px; font-size: .85rem; min-height: 36px; }
+select { width: 100%; min-height: 48px; font: 600 1rem var(--font-body); color: var(--ink); background: var(--paper); border: 1.5px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+label.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+#f-legbox[hidden] { display: none; }
+.checks { display: flex; flex-wrap: wrap; gap: 0 20px; }
+label.check[hidden] { display: none; }
+</style>
+
+<div class="wrap">
+  <header>
+
+    <p id="intro">Choose the job type, then enter the size and quantity.</p>
+    <h1 class="brand" dir="rtl" lang="ar">مطبعة الدار العربية</h1>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Job type">
+    <button type="button" class="tab" role="tab" id="tab-uv" aria-controls="panel-uv" aria-selected="true">UV Flatbed <span class="ar">طباعة UV</span></button>
+    <button type="button" class="tab" role="tab" id="tab-flex" aria-controls="panel-flex" aria-selected="false" tabindex="-1">Flex with Iron Frame <span class="ar">فلكس مع إطار حديد</span></button>
+  </div>
+
+  <div class="panel" id="panel-uv" role="tabpanel" aria-labelledby="tab-uv">
+  <p class="hint" style="margin:0">Max piece 244 × 122 cm · 6.5 → 4.5 IQD per cm² depending on total area (foam board) · acrylic +2, Alucobond +2, with white +2, lightbox +4 IQD per cm².</p>
+  <div class="top">
+    <section class="card" aria-labelledby="h-in">
+      <h2 id="h-in">Job details · تفاصيل الطلب</h2>
+      <form class="fields" id="form" novalidate>
+        <label for="mat">Material · المادة
+          <select id="mat">
+            <option value="foam" selected>Foam board · فوم</option>
+            <option value="acrylic">Acrylic · اكرلك</option>
+            <option value="alucobond">Alucobond · كوبون</option>
+          </select>
+        </label>
+        <div class="checks">
+          <label class="check" for="white"><input type="checkbox" id="white"> With white color · مع لون أبيض</label>
+          <label class="check" for="lightbox" id="lbwrap" hidden><input type="checkbox" id="lightbox"> Lightbox · لايت بوكس</label>
+        </div>
+        <div class="row2">
+          <label for="w">Width · العرض
+            <span class="inputbox"><input id="w" type="number" inputmode="decimal" min="0.1" step="any" value="100"><span class="unit">cm</span></span>
+          </label>
+          <label for="h">Height · الارتفاع
+            <span class="inputbox"><input id="h" type="number" inputmode="decimal" min="0.1" step="any" value="50"><span class="unit">cm</span></span>
+          </label>
+        </div>
+        <label for="q">Quantity · العدد
+          <span class="inputbox"><input id="q" type="number" inputmode="numeric" min="1" step="1" value="4"><span class="unit">pcs</span></span>
+          <span class="hint">Cutting/handling per piece depends on quantity (see table).</span>
+        </label>
+        <div class="err" id="err" hidden></div>
+      </form>
+    </section>
+
+    <section class="card sheetbox" aria-labelledby="h-sheet">
+      <h2 id="h-sheet">Size on the 244 × 122 sheet</h2>
+      <svg class="sheet-svg" id="svg" viewBox="0 0 260 140" role="img" aria-label="Piece size compared to the maximum sheet">
+        <rect x="8" y="8" width="244" height="122" rx="2" fill="var(--sheet)" stroke="var(--line)" stroke-width="1"/>
+        <rect class="piece-rect" id="piece" x="8" y="8" width="100" height="50" fill="var(--piece)" stroke="var(--accent)" stroke-width="1.2"/>
+        <text x="130" y="138" text-anchor="middle" font-size="7" fill="var(--muted)" font-family="IBM Plex Mono, monospace">244 cm</text>
+      </svg>
+      <div class="sheet-caption" id="sheetcap"></div>
+    </section>
+  </div>
+
+  <section class="card total" aria-live="polite">
+    <span class="label">Total price · السعر الكلي</span>
+    <div class="amount" id="total">—</div>
+    <div class="per" id="per"></div>
+    <div class="actions">
+      <button type="button" id="copy">Copy quote</button>
+      <button type="button" class="ghost" id="reset">Clear</button>
+      <span class="copied" id="copied" hidden></span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-rate">
+    <h2 id="h-rate">Rate per cm² · by total area</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Total area</th><th class="num">IQD / cm²</th><th class="num">Area price</th></tr></thead>
+        <tbody id="rates"></tbody>
+      </table>
+    </div>
+    <p class="hint">Rates shown for the chosen material and options. Foam board: 6.5 up to 10,000 cm², then drops evenly to 4.5 at 20,000 cm² (15,000 = 5.5). Above 20,000 it is set so a full sheet costs exactly 135,000. Cutting/handling is added on top. Minimum order 20,000 IQD.</p>
+  </section>
+
+  <div class="bottom">
+    <section class="card" aria-labelledby="h-break">
+      <h2 id="h-break">How it's calculated</h2>
+      <div class="scroll">
+        <table>
+          <tbody id="breakdown"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-fees">
+      <h2 id="h-fees">Cutting / handling · القص والتجهيز</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Quantity</th><th class="num">Fee per piece</th></tr></thead>
+          <tbody id="tiers"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>Final price = total area × rate + cutting/handling. Total area = width × height × quantity. Rate = 6.5 IQD/cm² up to 10,000 cm², sliding evenly to 4.5 IQD/cm² at 20,000 cm², then rising slightly so a full sheet (29,768 cm²) = 135,000 IQD. Cutting/handling = fee per piece × quantity. 1 piece: 20,000, dropping evenly to 0 between 1,500 and 15,000 cm². 2 to 8 pieces: 12,000, 10,333, 8,667, 7,600, 6,000, 5,250, 4,500. 8 to 16 pieces: 4,500 sliding evenly down to 3,000. 16 or more: 3,000. Minimum order 20,000 IQD. Acrylic adds 2 IQD per cm², Alucobond 2, with white color 2, lightbox (acrylic only) 4. Cutting/handling is the same for all materials.</footer>
+  </div>
+
+  <div class="panel" id="panel-flex" role="tabpanel" aria-labelledby="tab-flex" hidden>
+
+  <div class="top">
+    <section class="card" aria-labelledby="fh-in">
+      <h2 id="fh-in">Job details · تفاصيل الطلب</h2>
+      <form class="fields" id="f-form" novalidate>
+        <label for="f-type">Frame · نوع الإطار
+          <select id="f-type">
+            <option value="1" selected>1" iron frame</option>
+            <option value="1.5">1.5" iron frame</option>
+          </select>
+        </label>
+        <div class="row2">
+          <label for="f-w">Width · العرض
+            <span class="inputbox"><input id="f-w" type="number" inputmode="decimal" min="1" step="any" value="200"><span class="unit">cm</span></span>
+          </label>
+          <label for="f-h">Height · الارتفاع
+            <span class="inputbox"><input id="f-h" type="number" inputmode="decimal" min="1" step="any" value="100"><span class="unit">cm</span></span>
+          </label>
+        </div>
+        <label for="f-q">Quantity · العدد
+          <span class="inputbox"><input id="f-q" type="number" inputmode="numeric" min="1" step="1" value="1"><span class="unit">pcs</span></span>
+          <span class="hint">Same size for every piece.</span>
+        </label>
+        <div class="row2">
+          <label for="f-vb">Vertical bars · عمودي
+            <span class="inputbox"><input id="f-vb" type="number" inputmode="numeric" min="0" step="1" value="1"><span class="unit">bars</span></span>
+          </label>
+          <label for="f-hb">Horizontal bars · أفقي
+            <span class="inputbox"><input id="f-hb" type="number" inputmode="numeric" min="0" step="1" value="0"><span class="unit">bars</span></span>
+          </label>
+        </div>
+        <div class="barnote"><span class="hint" id="f-barhint"></span><button type="button" class="ghost small" id="f-auto" hidden>Back to automatic</button></div>
+        <label class="check" for="f-legs"><input type="checkbox" id="f-legs"> Has legs · مع أرجل</label>
+        <div class="row2" id="f-legbox" hidden>
+          <label for="f-ln">Number of legs · عدد الأرجل
+            <span class="inputbox"><input id="f-ln" type="number" inputmode="numeric" min="1" step="1" value="2"><span class="unit">legs</span></span>
+          </label>
+          <label for="f-lh">Leg height · طول الرجل
+            <span class="inputbox"><input id="f-lh" type="number" inputmode="decimal" min="1" step="any" value="100"><span class="unit">cm</span></span>
+          </label>
+        </div>
+        <div class="err" id="f-err" hidden></div>
+      </form>
+    </section>
+
+    <section class="card sheetbox" aria-labelledby="fh-pic">
+      <h2 id="fh-pic">Frame preview</h2>
+      <svg class="sheet-svg" id="f-svg" viewBox="0 0 260 160" role="img" aria-label="Frame shape and size"></svg>
+      <div class="sheet-caption" id="f-cap"></div>
+    </section>
+  </div>
+
+  <section class="card total" aria-live="polite">
+    <span class="label">Total price · السعر الكلي</span>
+    <div class="amount" id="f-total">—</div>
+    <div class="per" id="f-per"></div>
+    <div class="parts">
+      <div class="part"><span class="t">Frame · الإطار</span><span class="v" id="f-p1">—</span><span class="d" id="f-d1"></span></div>
+      <div class="part"><span class="t">Flex print · طباعة الفلكس</span><span class="v" id="f-p2">—</span><span class="d" id="f-d2"></span></div>
+      <div class="part"><span class="t">Installation · التركيب</span><span class="v" id="f-p3">—</span><span class="d" id="f-d3"></span></div>
+    </div>
+    <div class="actions">
+      <button type="button" id="f-copy">Copy quote</button>
+      <button type="button" class="ghost" id="f-reset">Clear</button>
+      <span class="copied" id="f-copied" hidden></span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="fh-break">
+    <h2 id="fh-break">How it's calculated</h2>
+    <div class="scroll"><table><tbody id="f-breakdown"></tbody></table></div>
+  </section>
+
+  <p class="hint" style="margin:0">Iron frame 3,000 IQD per linear meter for 1", 4,500 for 1.5" · flex print 10,000 IQD for the first m² of each piece, then 6,000 per m² · installation 3,000 IQD per m² · a piece under 1 m² counts as 1 m² · cross bars and legs priced like the frame.</p>
+  <footer>Frame = 2 × (width + height) in meters × quantity × 3,000 IQD for 1" or 4,500 IQD for 1.5". Each piece under 1 m² is counted as 1 m². Flex print per piece = 10,000 IQD for the first m², then 6,000 IQD for each extra m², × quantity. Installation = counted m² × 3,000 IQD. Cross bars: one vertical bar when the width is over 120 cm, plus one more for every extra 150 cm (150–300 cm wide = 1 bar, up to 450 = 2); one horizontal bar when the height is over 200 cm, plus one more for every extra 200 cm. Bars are spaced evenly, priced like the frame (same price per meter), and the counts can be changed by hand. Legs (optional) stand under the bottom edge: number of legs × leg height, priced like the frame. Sizes are entered in cm.</footer>
+  </div>
+</div>
+
+<script>
+(function () {
+  // ===== Settings — change prices here =====
+  var MAX_LONG = 244, MAX_SHORT = 122;   // max piece size, cm
+  var SHEET_AREA = MAX_LONG * MAX_SHORT; // 29,768 cm²
+  var RATE_HIGH = 6.5;                   // IQD per cm² for small orders
+  var RATE_LOW = 4.5;                    // IQD per cm² at 20,000 cm²
+  var FULL_SHEET_PRICE = 135000;         // area price of one full 244 × 122 sheet
+  var MIN_PRICE = 20000;                 // minimum order price
+  var AREA_START = 10000;                // rate starts dropping after this total area (cm²)
+  var AREA_END = 20000;                  // rate reaches RATE_LOW at this total area (cm²)
+  var SINGLE_FEE_START = 1500;           // qty 1: fee starts dropping above this area (cm²)
+  var SINGLE_FEE_END = 15000;            // qty 1: fee reaches 0 at this area (cm²)
+  var SINGLE_FEE = 20000;                // qty 1 fee (before the large-piece reduction)
+  var FEE_BY_QTY = { 2: 12000, 3: 10333, 4: 8667, 5: 7600, 6: 6000, 7: 5250, 8: 4500 }; // fee per piece, qty 2 – 8
+  var FEE_MID = 4500, FEE_TO = 3000;     // qty 8 → FEE_MID, sliding evenly to FEE_TO at qty 16, then FEE_TO
+  var FEE_QTY_MID = 8, FEE_QTY_TO = 16;
+  var MATERIALS = {                      // extra IQD per cm² on top of the foam board rate
+    foam:      { name: "Foam board", add: 0 },
+    acrylic:   { name: "Acrylic",    add: 2 },
+    alucobond: { name: "Alucobond",  add: 2 }
+  };
+  var WHITE_ADD = 2;                     // with white color, extra IQD per cm² (all materials)
+  var LIGHTBOX_ADD = 4;                  // lightbox, extra IQD per cm² (acrylic only)
+  // ==========================================
+
+  var $ = function (id) { return document.getElementById(id); };
+  var w = $("w"), h = $("h"), q = $("q"), mat = $("mat"), white = $("white"), lightbox = $("lightbox");
+  function getOpts() {
+    var key = MATERIALS[mat.value] ? mat.value : "foam";
+    $("lbwrap").hidden = key !== "acrylic";
+    return { mat: key, white: white.checked, lightbox: key === "acrylic" && lightbox.checked };
+  }
+  function extraFor(o) {
+    o = o || {}; var mt = MATERIALS[o.mat] || MATERIALS.foam;
+    return mt.add + (o.white ? WHITE_ADD : 0) + (o.lightbox && o.mat === "acrylic" ? LIGHTBOX_ADD : 0);
+  }
+  function extraText(o) {
+    var mt = MATERIALS[o.mat] || MATERIALS.foam, parts = [];
+    if (mt.add) parts.push(mt.name + " +" + mt.add);
+    if (o.white) parts.push("white +" + WHITE_ADD);
+    if (o.lightbox) parts.push("lightbox +" + LIGHTBOX_ADD);
+    return parts.join(", ");
+  }
+  function optsLabel(o) { var mt = MATERIALS[o.mat] || MATERIALS.foam; return mt.name + (o.white ? ", with white" : "") + (o.lightbox ? ", lightbox" : ""); }
+  var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
+  var fmtRate = function (r) { return r.toFixed(2); };
+
+  function feeFor(qty) {
+    if (qty <= 1) return SINGLE_FEE;
+    if (qty >= FEE_QTY_TO) return FEE_TO;
+    if (qty <= FEE_QTY_MID) return FEE_BY_QTY[qty];
+    return FEE_MID - (FEE_MID - FEE_TO) * (qty - FEE_QTY_MID) / (FEE_QTY_TO - FEE_QTY_MID);
+  }
+
+  // 6.5 below 10,000 cm², sliding evenly down to 4.5 at 20,000 cm²,
+  // then sliding to the full-sheet rate so 244 × 122 = FULL_SHEET_PRICE
+  var SHEET_RATE = FULL_SHEET_PRICE / SHEET_AREA;
+  function rateFor(area) {
+    if (area <= AREA_START) return RATE_HIGH;
+    if (area <= AREA_END) return RATE_HIGH - (RATE_HIGH - RATE_LOW) * (area - AREA_START) / (AREA_END - AREA_START);
+    if (area >= SHEET_AREA) return SHEET_RATE;
+    return RATE_LOW + (SHEET_RATE - RATE_LOW) * (area - AREA_END) / (SHEET_AREA - AREA_END);
+  }
+
+  function price(W, H, Q, o) {
+    var area = W * H * Q;
+    var baseRate = rateFor(area), extra = extraFor(o);
+    var rate = baseRate + extra;
+    var areaPrice = area * rate;
+    var fee = feeFor(Q);
+    var feeReduced = false;
+    // single piece: fee slides from 20,000 down to 0 between 1,500 and 15,000 cm²
+    if (Q === 1 && area > SINGLE_FEE_START) {
+      var t = Math.min(1, (area - SINGLE_FEE_START) / (SINGLE_FEE_END - SINGLE_FEE_START));
+      fee = SINGLE_FEE * (1 - t);
+      feeReduced = true;
+    }
+    var handling = fee * Q;
+    var subtotal = areaPrice + handling;
+    var final = Math.max(MIN_PRICE, subtotal);
+    return { area: area, rate: rate, baseRate: baseRate, extra: extra, opts: o || { mat: "foam" }, areaPrice: areaPrice, fee: fee, subtotal: subtotal, minApplied: subtotal < MIN_PRICE, feeReduced: feeReduced, handling: handling,
+             final: final, perCm2: final / area, perPiece: final / Q };
+  }
+  window.uvPrice = price;
+
+  function renderTiers(qty) {
+    var rows = [];
+    for (var n = 1; n <= FEE_QTY_TO; n++) {
+      var label = n === 1 ? "1 (less above 1,500 cm²)" : (n === FEE_QTY_TO ? n + " or more" : String(n));
+      var on = qty && (n === FEE_QTY_TO ? qty >= n : qty === n);
+      rows.push('<tr class="' + (on ? "active" : "") + '"><td>' + label + '</td><td class="num">' + fmt(feeFor(n)) + ' IQD</td></tr>');
+    }
+    $("tiers").innerHTML = rows.join("");
+  }
+
+  var RATE_ROWS = [5000, 10000, 12500, 15000, 17500, 20000, 29768];
+  function renderRates(area) {
+    var ex = extraFor(getOpts());
+    // highlight the row closest to the current total area
+    var best = -1, bestD = Infinity;
+    if (area > 0) RATE_ROWS.forEach(function (a, i) { var d = Math.abs(a - area); if (d < bestD) { bestD = d; best = i; } });
+    $("rates").innerHTML = RATE_ROWS.map(function (a, i) {
+      var label = a === 29768 ? "29,768 (full sheet)" : fmt(a);
+      return '<tr class="' + (i === best ? "active" : "") + '"><td>' + label + ' cm²</td><td class="num">' + fmtRate(rateFor(a) + ex) + '</td><td class="num">' + fmt(a * (rateFor(a) + ex)) + ' IQD</td></tr>';
+    }).join("");
+  }
+
+  var last = null;
+
+  function calc() {
+    var W = parseFloat(w.value), H = parseFloat(h.value), Q = parseFloat(q.value);
+    var errors = [];
+    [w, h, q].forEach(function (el) { el.classList.remove("bad"); });
+
+    if (!(W > 0)) { errors.push("Enter a width greater than 0."); w.classList.add("bad"); }
+    if (!(H > 0)) { errors.push("Enter a height greater than 0."); h.classList.add("bad"); }
+    if (!(Q >= 1) || Math.floor(Q) !== Q) { errors.push("Quantity must be a whole number, 1 or more."); q.classList.add("bad"); }
+
+    if (W > 0 && H > 0) {
+      var long = Math.max(W, H), short = Math.min(W, H);
+      if (long > MAX_LONG || short > MAX_SHORT) {
+        errors.push("Too big. The maximum size is 244 × 122 cm (either direction).");
+        w.classList.add("bad"); h.classList.add("bad");
+      }
+    }
+
+    if (W > 0 && H > 0) {
+      var pw = W, ph = H;
+      if (pw > MAX_LONG || ph > MAX_SHORT) { if (ph <= MAX_LONG && pw <= MAX_SHORT) { pw = H; ph = W; } }
+      var piece = $("piece");
+      piece.setAttribute("width", Math.min(pw, MAX_LONG));
+      piece.setAttribute("height", Math.min(ph, MAX_SHORT));
+      var cap = fmt(W * H) + " cm² per piece";
+      if (Q >= 1) cap += " · total " + ((W * H * Q) / SHEET_AREA * 100).toFixed(1) + "% of a full sheet";
+      $("sheetcap").textContent = cap;
+    }
+
+    var err = $("err");
+    if (errors.length) {
+      err.innerHTML = errors.join("<br>"); err.hidden = false;
+      $("total").textContent = "—"; $("per").textContent = "";
+      $("breakdown").innerHTML = "";
+      renderTiers(null); renderRates(0);
+      last = null;
+      return;
+    }
+    err.hidden = true;
+
+    var o = getOpts();
+    var r = price(W, H, Q, o);
+
+    $("total").innerHTML = fmt(r.final) + "<small>IQD</small>";
+    $("per").textContent = optsLabel(o) + " · " + fmt(r.perPiece) + " IQD per piece × " + Q + " · " + r.perCm2.toFixed(2) + " IQD per cm² (with fees)";
+
+    $("breakdown").innerHTML =
+      row("Total area", W + " × " + H + " cm × " + Q, fmt(r.area) + " cm²") +
+      row("Base rate per cm² (foam)", r.area <= AREA_START ? "under 10,000 cm²" : (r.area > AREA_END ? "over 20,000 cm² (full sheet = 135,000)" : "sliding 6.5 → 4.5"), fmtRate(r.baseRate) + " IQD") +
+      (r.extra ? row("Material & options", extraText(r.opts), "+" + fmtRate(r.extra) + " IQD") : "") +
+      row("Area price", fmt(r.area) + " × " + fmtRate(r.rate), fmt(r.areaPrice) + " IQD") +
+      row("Cutting / handling", r.feeReduced ? "1 piece over 1,500 cm², reduced from 20,000" : fmt(r.fee) + " × " + Q + " pcs", fmt(r.handling) + " IQD") +
+      (r.minApplied ? row("Minimum order", "subtotal " + fmt(r.subtotal) + " is below the minimum", fmt(MIN_PRICE) + " IQD") : "") +
+      '<tr class="sum"><td>Final price</td><td></td><td class="num">' + fmt(r.final) + ' IQD</td></tr>';
+
+    renderTiers(Q); renderRates(r.area);
+    last = { W: W, H: H, Q: Q, r: r };
+  }
+
+  function row(a, b, c) { return "<tr><td>" + a + "</td><td>" + b + '</td><td class="num">' + c + "</td></tr>"; }
+
+  [w, h, q].forEach(function (el) { el.addEventListener("input", calc); });
+  [mat, white, lightbox].forEach(function (el) { el.addEventListener("change", calc); });
+  $("form").addEventListener("submit", function (e) { e.preventDefault(); });
+
+  $("reset").addEventListener("click", function () {
+    w.value = ""; h.value = ""; q.value = "1"; calc(); w.focus();
+  });
+
+  $("copy").addEventListener("click", function () {
+    if (!last) return;
+    var text = "UV print on " + optsLabel(last.r.opts) + ": " + last.W + " × " + last.H + " cm\nQuantity: " + last.Q +
+      "\nPrice per piece: " + fmt(last.r.perPiece) + " IQD\nTotal: " + fmt(last.r.final) + " IQD";
+    var msg = $("copied");
+    var done = function (ok) { msg.textContent = ok ? "Copied" : "Select and copy the total manually"; msg.hidden = false; setTimeout(function () { msg.hidden = true; }, 2000); };
+    try {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } catch (e) { done(false); }
+  });
+
+  calc();
+})();
+
+// ===== Flex with frame =====
+(function () {
+  // ===== Settings — change flex prices here =====
+  var FRAME_PRICES = { "1": 3000, "1.5": 4500 }; // iron frame, IQD per linear meter, by tube size (inches)
+  var FLEX_FIRST_M2 = 10000;   // flex print, first m² of each piece
+  var FLEX_PER_M2 = 6000;      // flex print, each m² after the first
+  var INSTALL_PER_M2 = 3000;   // installing the flex on the frame, IQD per m²
+  var V_BAR_FROM = 120;        // vertical bars when width is over this (cm)
+  var V_BAR_EVERY = 150;       // one more vertical bar for every 150 cm of width
+  var H_BAR_FROM = 200;        // horizontal bars when height is over this (cm)
+  var H_BAR_EVERY = 200;       // one more horizontal bar for every 200 cm of height
+  // bars are priced like the frame (same price per meter as the chosen frame)
+  // ==============================================
+
+  var $ = function (id) { return document.getElementById(id); };
+  var w = $("f-w"), h = $("f-h"), q = $("f-q"), vb = $("f-vb"), hb = $("f-hb"), manualBars = false, legs = $("f-legs"), ln = $("f-ln"), lh = $("f-lh");
+  function autoBars(W, H) {
+    return { v: W > V_BAR_FROM ? Math.max(1, Math.ceil(W / V_BAR_EVERY) - 1) : 0,
+             h: H > H_BAR_FROM ? Math.max(1, Math.ceil(H / H_BAR_EVERY) - 1) : 0 };
+  }
+  var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
+  var m = function (n) { return (Math.round(n * 100) / 100).toLocaleString("en-US"); };
+
+  function flexPrice(W, H, Q, VB, HB, T, LN, LH) {
+    T = FRAME_PRICES[T] ? T : "1";
+    var rate = FRAME_PRICES[T];
+    var wm = W / 100, hm = H / 100;
+    var perim = 2 * (wm + hm), meters = perim * Q;
+    var areaOne = wm * hm, area = areaOne * Q;
+    if (VB == null) { var ab = autoBars(W, H); VB = ab.v; HB = ab.h; }
+    var barOne = VB * hm + HB * wm, barMeters = barOne * Q;
+    LN = LN || 0; LH = LN ? (LH || 0) : 0;
+    var legOne = LN * LH / 100, legMeters = legOne * Q;
+    var frame = (meters + barMeters + legMeters) * rate;
+    var billOne = Math.max(1, areaOne), billArea = billOne * Q; // under 1 m² counts as 1 m²
+    var extra = billOne - 1;
+    var flex = Q * (FLEX_FIRST_M2 + extra * FLEX_PER_M2);
+    var install = billArea * INSTALL_PER_M2;
+    var total = frame + flex + install;
+    return { perim: perim, meters: meters, areaOne: areaOne, area: area, extra: extra, billOne: billOne, billArea: billArea, VB: VB, HB: HB, T: T, rate: rate, LN: LN, LH: LH, legOne: legOne, legMeters: legMeters, barOne: barOne, barMeters: barMeters,
+             frame: frame, flex: flex, install: install, total: total, perPiece: total / Q };
+  }
+  window.flexPrice = flexPrice;
+
+  function barLines(x, y, rw, rh, VB, HB) {
+    var out = "", i, p;
+    for (i = 1; i <= VB; i++) { p = x + rw * i / (VB + 1); out += '<line x1="' + p + '" y1="' + y + '" x2="' + p + '" y2="' + (y + rh) + '" stroke="var(--ink)" stroke-width="2"/>'; }
+    for (i = 1; i <= HB; i++) { p = y + rh * i / (HB + 1); out += '<line x1="' + x + '" y1="' + p + '" x2="' + (x + rw) + '" y2="' + p + '" stroke="var(--ink)" stroke-width="2"/>'; }
+    return out;
+  }
+  function gapLabels(x, y, rw, rh, W, H, VB, HB) {
+    var out = "", i, c, one = function (v) { return (Math.round(v * 10) / 10).toLocaleString("en-US"); };
+    var txt = function (px, py, anchor, s) { return '<text x="' + px + '" y="' + py + '" text-anchor="' + anchor + '" dominant-baseline="middle" font-size="7" font-weight="600" fill="var(--accent)" font-family="IBM Plex Mono, monospace">' + s + '</text>'; };
+    var colPx = rw / (VB + 1), rowPx = rh / (HB + 1);
+    if (VB > 0 && colPx >= 22) for (i = 0; i <= VB; i++) { c = x + colPx * (i + 0.5); out += txt(c, y + Math.min(9, rowPx / 2), "middle", one(W / (VB + 1)) + (colPx >= 40 ? " cm" : "")); }
+    if (HB > 0 && rowPx >= 9) for (i = 0; i <= HB; i++) { c = y + rowPx * (i + 0.5); out += txt(x + rw + 4, c, "start", one(H / (HB + 1))); }
+    return out;
+  }
+  function legLines(x, top, rw, lhp, LN, LH) {
+    if (!LN || !lhp) return "";
+    var out = '<line x1="' + (x - 12) + '" y1="' + (top + lhp) + '" x2="' + (x + rw + 12) + '" y2="' + (top + lhp) + '" stroke="var(--muted)" stroke-width="1"/>', i, p;
+    for (i = 0; i < LN; i++) {
+      p = LN === 1 ? x + rw / 2 : x + 1.5 + (rw - 3) * i / (LN - 1);
+      out += '<line x1="' + p + '" y1="' + top + '" x2="' + p + '" y2="' + (top + lhp) + '" stroke="var(--ink)" stroke-width="3"/>';
+    }
+    return out + '<text x="' + (x + rw + 4) + '" y="' + (top + lhp / 2) + '" dominant-baseline="middle" font-size="7" font-weight="600" fill="var(--accent)" font-family="IBM Plex Mono, monospace">' + (Math.round(LH * 10) / 10).toLocaleString("en-US") + ' cm</text>';
+  }
+  function drawFrame(W, H, VB, HB, LN, LH) {
+    LN = LN || 0; LH = LN ? LH : 0;
+    var s = $("f-svg"), boxW = 200, boxH = 110;
+    var k = Math.min(boxW / W, boxH / (H + LH));
+    var rw = Math.max(8, W * k), rh = Math.max(8, H * k);
+    var lhp = LH * k;
+    var x = (260 - rw) / 2, y = 10 + (boxH - rh - lhp) / 2;
+    s.innerHTML =
+      '<rect x="' + x + '" y="' + y + '" width="' + rw + '" height="' + rh + '" fill="var(--piece)" stroke="var(--ink)" stroke-width="3"/>' + barLines(x, y, rw, rh, Math.min(VB, 60), Math.min(HB, 60)) + gapLabels(x, y, rw, rh, W, H, VB, HB) + legLines(x, y + rh, rw, lhp, Math.min(LN, 30), LH) +
+      '<text x="130" y="' + (y + rh + lhp + 14) + '" text-anchor="middle" font-size="8" fill="var(--muted)" font-family="IBM Plex Mono, monospace">' + m(W) + ' cm</text>' +
+      '<text x="' + (x - 6) + '" y="' + (y + rh / 2) + '" text-anchor="end" dominant-baseline="middle" font-size="8" fill="var(--muted)" font-family="IBM Plex Mono, monospace">' + m(H) + ' cm</text>';
+  }
+
+  var last = null;
+  function row(a, b, c) { return "<tr><td>" + a + "</td><td>" + b + '</td><td class="num">' + c + "</td></tr>"; }
+
+  function calc() {
+    var W = parseFloat(w.value), H = parseFloat(h.value), Q = parseFloat(q.value);
+    var errors = [];
+    [w, h, q].forEach(function (el) { el.classList.remove("bad"); });
+    if (!(W > 0)) { errors.push("Enter a width greater than 0."); w.classList.add("bad"); }
+    if (!(H > 0)) { errors.push("Enter a height greater than 0."); h.classList.add("bad"); }
+    if (!(Q >= 1) || Math.floor(Q) !== Q) { errors.push("Quantity must be a whole number, 1 or more."); q.classList.add("bad"); }
+
+    if (W > 0 && H > 0 && !manualBars) { var ab = autoBars(W, H); vb.value = ab.v; hb.value = ab.h; }
+    var VB = parseFloat(vb.value), HB = parseFloat(hb.value);
+    [vb, hb].forEach(function (el) { el.classList.remove("bad"); });
+    if (!(VB >= 0) || Math.floor(VB) !== VB) { errors.push("Vertical bars must be a whole number, 0 or more."); vb.classList.add("bad"); }
+    if (!(HB >= 0) || Math.floor(HB) !== HB) { errors.push("Horizontal bars must be a whole number, 0 or more."); hb.classList.add("bad"); }
+    $("f-legbox").hidden = !legs.checked;
+    var LN = 0, LH = 0;
+    [ln, lh].forEach(function (el) { el.classList.remove("bad"); });
+    if (legs.checked) {
+      LN = parseFloat(ln.value); LH = parseFloat(lh.value);
+      if (!(LN >= 1) || Math.floor(LN) !== LN) { errors.push("Number of legs must be a whole number, 1 or more."); ln.classList.add("bad"); }
+      if (!(LH > 0)) { errors.push("Enter a leg height greater than 0."); lh.classList.add("bad"); }
+    }
+    $("f-auto").hidden = !manualBars;
+    $("f-barhint").textContent = manualBars ? "Bars set by hand." : "Bars set automatically from the size.";
+    var err = $("f-err");
+    if (errors.length) {
+      err.innerHTML = errors.join("<br>"); err.hidden = false;
+      ["f-total", "f-p1", "f-p2", "f-p3"].forEach(function (id) { $(id).textContent = "—"; });
+      ["f-per", "f-d1", "f-d2", "f-d3", "f-cap"].forEach(function (id) { $(id).textContent = ""; });
+      $("f-breakdown").innerHTML = ""; $("f-svg").innerHTML = "";
+      last = null; return;
+    }
+    err.hidden = true;
+
+    var T = $("f-type").value;
+    var r = flexPrice(W, H, Q, VB, HB, T, LN, LH);
+    drawFrame(W, H, VB, HB, LN, LH);
+    $("f-cap").textContent = m(r.areaOne) + " m² · " + m(r.perim + r.barOne + r.legOne) + " m of frame per piece" + (LN ? " · " + LN + " legs × " + m(LH) + " cm" : "") + (VB ? " · vertical bars " + m(W / (VB + 1)) + " cm apart" : "") + (HB ? " · horizontal bars " + m(H / (HB + 1)) + " cm apart" : "");
+    $("f-total").innerHTML = fmt(r.total) + "<small>IQD</small>";
+    $("f-per").textContent = Q > 1 ? fmt(r.perPiece) + " IQD per piece × " + Q : "1 piece";
+    $("f-p1").textContent = fmt(r.frame) + " IQD";
+    $("f-d1").textContent = m(r.meters + r.barMeters + r.legMeters) + " m × " + fmt(r.rate) + (r.barMeters || r.legMeters ? " (incl." + (r.barMeters ? " " + m(r.barMeters) + " m bars" : "") + (r.barMeters && r.legMeters ? "," : "") + (r.legMeters ? " " + m(r.legMeters) + " m legs" : "") + ")" : "");
+    $("f-p2").textContent = fmt(r.flex) + " IQD";
+    $("f-d2").textContent = "first m² " + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " m² × " + fmt(FLEX_PER_M2) : "") + (Q > 1 ? ", per piece × " + Q : "");
+    $("f-p3").textContent = fmt(r.install) + " IQD";
+    $("f-d3").textContent = m(r.billArea) + " m² × " + fmt(INSTALL_PER_M2);
+
+    $("f-breakdown").innerHTML =
+      row("Frame edge", "2 × (" + m(W / 100) + " + " + m(H / 100) + ") m × " + Q, m(r.meters) + " m") +
+      row("Cross bars", VB + " vertical × " + m(H / 100) + " m + " + HB + " horizontal × " + m(W / 100) + " m, × " + Q, m(r.barMeters) + " m") +
+      (LN ? row("Legs", LN + " × " + m(LH / 100) + " m, × " + Q, m(r.legMeters) + " m") : "") +
+      row("Frame price", m(r.meters + r.barMeters + r.legMeters) + " m × " + fmt(r.rate) + " (" + r.T + "\" frame)", fmt(r.frame) + " IQD") +
+      row("Flex area", m(W / 100) + " × " + m(H / 100) + " m = " + m(r.areaOne) + " m²" + (r.areaOne < 1 ? ", counted as 1 m²" : "") + " × " + Q, m(r.billArea) + " m²") +
+      row("Flex print", "(" + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " × " + fmt(FLEX_PER_M2) : "") + ") × " + Q, fmt(r.flex) + " IQD") +
+      row("Installation", m(r.billArea) + " m² × " + fmt(INSTALL_PER_M2), fmt(r.install) + " IQD") +
+      '<tr class="sum"><td>Final price</td><td></td><td class="num">' + fmt(r.total) + ' IQD</td></tr>';
+    last = { W: W, H: H, Q: Q, r: r };
+  }
+
+  [w, h, q].forEach(function (el) { el.addEventListener("input", calc); });
+  [vb, hb].forEach(function (el) { el.addEventListener("input", function () { manualBars = true; calc(); }); });
+  $("f-auto").addEventListener("click", function () { manualBars = false; calc(); });
+  $("f-type").addEventListener("change", calc);
+  legs.addEventListener("change", calc);
+  [ln, lh].forEach(function (el) { el.addEventListener("input", calc); });
+  $("f-form").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("f-reset").addEventListener("click", function () { manualBars = false; legs.checked = false; w.value = ""; h.value = ""; q.value = "1"; calc(); w.focus(); });
+  $("f-copy").addEventListener("click", function () {
+    if (!last) return;
+    var r = last.r;
+    var text = "Flex with " + r.T + "\" iron frame: " + last.W + " × " + last.H + " cm\nQuantity: " + last.Q +
+      "\nFrame: " + fmt(r.frame) + " IQD" + (r.VB + r.HB ? " (incl. " + r.VB + " vertical, " + r.HB + " horizontal bars)" : "") + (r.LN ? ", " + r.LN + " legs × " + m(r.LH) + " cm" : "") + "\nFlex print: " + fmt(r.flex) + " IQD\nInstallation: " + fmt(r.install) + " IQD" +
+      (last.Q > 1 ? "\nPrice per piece: " + fmt(r.perPiece) + " IQD" : "") + "\nTotal: " + fmt(r.total) + " IQD";
+    var msg = $("f-copied");
+    var done = function (ok) { msg.textContent = ok ? "Copied" : "Select and copy the total manually"; msg.hidden = false; setTimeout(function () { msg.hidden = true; }, 2000); };
+    try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  });
+  calc();
+})();
+
+// ===== Tabs =====
+(function () {
+  var tabs = { "uv-flatbed": "uv", "flex-frame": "flex" };
+  var names = { uv: "uv-flatbed", flex: "flex-frame" };
+  function show(key, focus) {
+    ["uv", "flex"].forEach(function (k) {
+      var on = k === key, t = document.getElementById("tab-" + k);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById("panel-" + k).hidden = !on;
+      if (on && focus) t.focus();
+    });
+    try { localStorage.setItem("calc-tab", key); } catch (e) {}
+  }
+  function pick(key) { show(key); try { history.replaceState(null, "", "#" + names[key]); } catch (e) { location.hash = names[key]; } }
+  document.getElementById("tab-uv").addEventListener("click", function () { pick("uv"); });
+  document.getElementById("tab-flex").addEventListener("click", function () { pick("flex"); });
+  document.querySelector(".tabs").addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    var cur = document.getElementById("tab-uv").getAttribute("aria-selected") === "true" ? "uv" : "flex";
+    var next = cur === "uv" ? "flex" : "uv";
+    pick(next); show(next, true);
+  });
+  function fromHash() { var k = tabs[location.hash.slice(1)]; if (k) { show(k); return true; } return false; }
+  window.addEventListener("hashchange", fromHash);
+  if (!fromHash()) { var saved = null; try { saved = localStorage.getItem("calc-tab"); } catch (e) {} if (saved === "flex") show("flex"); }
+})();
+</script>
+
+</html>
