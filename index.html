@@ -44,6 +44,8 @@ body {
   padding-inline: 16px; padding-block: 24px 40px;
 }
 .wrap { max-width: 880px; margin: 0 auto; display: grid; gap: 20px; }
+/* Computer screens: show everything 25% larger (same as 125% browser zoom); phones and small windows stay as they are */
+@media (min-width: 1000px) { .wrap { zoom: 1.25; } }
 header h1 { margin: 0; font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
 header p { margin: 4px 0 0; color: var(--muted); }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 16px; }
