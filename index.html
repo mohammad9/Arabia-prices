@@ -588,7 +588,7 @@ label.check[hidden] { display: none; }
     s.innerHTML =
       '<rect x="' + x + '" y="' + y + '" width="' + rw + '" height="' + rh + '" fill="var(--piece)" stroke="var(--ink)" stroke-width="3"/>' + barLines(x, y, rw, rh, Math.min(VB, 60), Math.min(HB, 60)) + gapLabels(x, y, rw, rh, W, H, VB, HB) + legLines(x, y + rh, rw, lhp, Math.min(LN, 30), LH) +
       '<text x="130" y="' + (y + rh + lhp + 14) + '" text-anchor="middle" font-size="8" fill="var(--muted)" font-family="IBM Plex Mono, monospace">' + m(W) + ' cm</text>' +
-      '<text x="' + (x - 6) + '" y="' + (y + rh / 2) + '" text-anchor="end" dominant-baseline="middle" font-size="8" fill="var(--muted)" font-family="IBM Plex Mono, monospace">' + m(H) + ' cm</text>';
+      '<text y="' + (y + rh / 2 - 1) + '" text-anchor="end" font-size="8" fill="var(--muted)" font-family="IBM Plex Mono, monospace"><tspan x="' + (x - 4) + '">' + m(H) + '</tspan><tspan x="' + (x - 4) + '" dy="9">cm</tspan></text>';
   }
 
   var last = null;
