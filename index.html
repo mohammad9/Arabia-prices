@@ -136,6 +136,7 @@ select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px
 label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
 label.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 #f-legbox[hidden] { display: none; }
+#f-samewrap[hidden] { display: none; }
 .checks { display: flex; flex-wrap: wrap; gap: 0 20px; }
 label.check[hidden] { display: none; }
 </style>
@@ -255,6 +256,20 @@ label.check[hidden] { display: none; }
           </select>
         </label>
         <div class="row2">
+          <label for="f-faces">Faces · الأوجه
+            <select id="f-faces">
+              <option value="1" selected>One face · وجه واحد</option>
+              <option value="2">Two faces · وجهين</option>
+            </select>
+          </label>
+          <label for="f-same" id="f-samewrap" hidden>Second face · الوجه الثاني
+            <select id="f-same">
+              <option value="same" selected>Identical · متطابق</option>
+              <option value="diff">Not identical · غير متطابق</option>
+            </select>
+          </label>
+        </div>
+        <div class="row2">
           <label for="f-w">Width · العرض
             <span class="inputbox"><input id="f-w" type="number" inputmode="decimal" min="1" step="any" value="200"><span class="unit">cm</span></span>
           </label>
@@ -316,8 +331,8 @@ label.check[hidden] { display: none; }
     <div class="scroll"><table><tbody id="f-breakdown"></tbody></table></div>
   </section>
 
-  <p class="hint" style="margin:0">Iron frame 3,000 IQD per linear meter for 1", 4,500 for 1.5" · flex print 10,000 IQD for the first m² of each piece, then 5,000 per m² · installation 3,000 IQD per m² · a piece under 1 m² counts as 1 m² · cross bars and legs priced like the frame.</p>
-  <footer>Frame = 2 × (width + height) in meters × quantity × 3,000 IQD for 1" or 4,500 IQD for 1.5". Each piece under 1 m² is counted as 1 m². Flex print per piece = 10,000 IQD for the first m², then 5,000 IQD for each extra m², × quantity. Installation = counted m² × 3,000 IQD. Cross bars: one vertical bar when the width is over 120 cm, plus one more for every extra 150 cm (150–300 cm wide = 1 bar, up to 450 = 2); one horizontal bar when the height is over 200 cm, plus one more for every extra 200 cm. Bars are spaced evenly, priced like the frame (same price per meter), and the counts can be changed by hand. Legs (optional) stand under the bottom edge: number of legs × leg height, priced like the frame. Sizes are entered in cm.</footer>
+  <p class="hint" style="margin:0">Iron frame 3,000 IQD per linear meter for 1", 4,500 for 1.5" · flex print 10,000 IQD for the first m² of each piece, then 5,000 per m² · installation 3,000 IQD per m² · a piece under 1 m² counts as 1 m² · cross bars and legs priced like the frame · two faces: the second face adds flex print and installation (identical faces: 5,000 per m² with no 10,000 first m²).</p>
+  <footer>Frame = 2 × (width + height) in meters × quantity × 3,000 IQD for 1" or 4,500 IQD for 1.5". Each piece under 1 m² is counted as 1 m². Flex print per piece = 10,000 IQD for the first m², then 5,000 IQD for each extra m², × quantity. Installation = counted m² × 3,000 IQD. Two faces: the frame is counted once; the second face adds its own flex print and installation. If the faces are identical, the second face is 5,000 IQD per m² with no 10,000 first m²; if not identical, it is priced like the first face. Cross bars: one vertical bar when the width is over 120 cm, plus one more for every extra 150 cm (150–300 cm wide = 1 bar, up to 450 = 2); one horizontal bar when the height is over 200 cm, plus one more for every extra 200 cm. Bars are spaced evenly, priced like the frame (same price per meter), and the counts can be changed by hand. Legs (optional) stand under the bottom edge: number of legs × leg height, priced like the frame. Sizes are entered in cm.</footer>
   </div>
 </div>
 
@@ -528,7 +543,7 @@ label.check[hidden] { display: none; }
   // ==============================================
 
   var $ = function (id) { return document.getElementById(id); };
-  var w = $("f-w"), h = $("f-h"), q = $("f-q"), vb = $("f-vb"), hb = $("f-hb"), manualBars = false, legs = $("f-legs"), ln = $("f-ln"), lh = $("f-lh");
+  var w = $("f-w"), h = $("f-h"), q = $("f-q"), vb = $("f-vb"), hb = $("f-hb"), manualBars = false, legs = $("f-legs"), ln = $("f-ln"), lh = $("f-lh"), faces = $("f-faces"), same = $("f-same");
   function autoBars(W, H) {
     return { v: W > V_BAR_FROM ? Math.max(1, Math.ceil(W / V_BAR_EVERY) - 1) : 0,
              h: H > H_BAR_FROM ? Math.max(1, Math.ceil(H / H_BAR_EVERY) - 1) : 0 };
@@ -536,7 +551,7 @@ label.check[hidden] { display: none; }
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var m = function (n) { return (Math.round(n * 100) / 100).toLocaleString("en-US"); };
 
-  function flexPrice(W, H, Q, VB, HB, T, LN, LH) {
+  function flexPrice(W, H, Q, VB, HB, T, LN, LH, F, S) {
     T = FRAME_PRICES[T] ? T : "1";
     var rate = FRAME_PRICES[T];
     var wm = W / 100, hm = H / 100;
@@ -551,8 +566,17 @@ label.check[hidden] { display: none; }
     var extra = billOne - 1;
     var flex = Q * (FLEX_FIRST_M2 + extra * FLEX_PER_M2);
     var install = billArea * INSTALL_PER_M2;
+    // two faces: same frame, second face adds flex print + installation.
+    // identical faces: second face has no 10,000 first m², every m² at FLEX_PER_M2
+    F = F === 2 ? 2 : 1; S = S === "diff" ? "diff" : "same";
+    var flex2 = 0, install2 = 0;
+    if (F === 2) {
+      flex2 = Q * (S === "diff" ? FLEX_FIRST_M2 + extra * FLEX_PER_M2 : billOne * FLEX_PER_M2);
+      install2 = billArea * INSTALL_PER_M2;
+    }
+    flex += flex2; install += install2;
     var total = frame + flex + install;
-    return { perim: perim, meters: meters, areaOne: areaOne, area: area, extra: extra, billOne: billOne, billArea: billArea, VB: VB, HB: HB, T: T, rate: rate, LN: LN, LH: LH, legOne: legOne, legMeters: legMeters, barOne: barOne, barMeters: barMeters,
+    return { perim: perim, meters: meters, areaOne: areaOne, area: area, extra: extra, billOne: billOne, billArea: billArea, VB: VB, HB: HB, T: T, rate: rate, F: F, S: S, flex2: flex2, install2: install2, LN: LN, LH: LH, legOne: legOne, legMeters: legMeters, barOne: barOne, barMeters: barMeters,
              frame: frame, flex: flex, install: install, total: total, perPiece: total / Q };
   }
   window.flexPrice = flexPrice;
@@ -610,6 +634,7 @@ label.check[hidden] { display: none; }
     if (!(VB >= 0) || Math.floor(VB) !== VB) { errors.push("Vertical bars must be a whole number, 0 or more."); vb.classList.add("bad"); }
     if (!(HB >= 0) || Math.floor(HB) !== HB) { errors.push("Horizontal bars must be a whole number, 0 or more."); hb.classList.add("bad"); }
     $("f-legbox").hidden = !legs.checked;
+    $("f-samewrap").hidden = faces.value !== "2";
     var LN = 0, LH = 0;
     [ln, lh].forEach(function (el) { el.classList.remove("bad"); });
     if (legs.checked) {
@@ -630,7 +655,8 @@ label.check[hidden] { display: none; }
     err.hidden = true;
 
     var T = $("f-type").value;
-    var r = flexPrice(W, H, Q, VB, HB, T, LN, LH);
+    var F = faces.value === "2" ? 2 : 1, S = same.value;
+    var r = flexPrice(W, H, Q, VB, HB, T, LN, LH, F, S);
     drawFrame(W, H, VB, HB, LN, LH);
     $("f-cap").textContent = m(r.areaOne) + " m² · " + m(r.perim + r.barOne + r.legOne) + " m of frame per piece" + (LN ? " · " + LN + " legs × " + m(LH) + " cm" : "") + (VB ? " · vertical bars " + m(W / (VB + 1)) + " cm apart" : "") + (HB ? " · horizontal bars " + m(H / (HB + 1)) + " cm apart" : "");
     $("f-total").innerHTML = fmt(r.total) + "<small>IQD</small>";
@@ -638,9 +664,9 @@ label.check[hidden] { display: none; }
     $("f-p1").textContent = fmt(r.frame) + " IQD";
     $("f-d1").textContent = m(r.meters + r.barMeters + r.legMeters) + " m × " + fmt(r.rate) + (r.barMeters || r.legMeters ? " (incl." + (r.barMeters ? " " + m(r.barMeters) + " m bars" : "") + (r.barMeters && r.legMeters ? "," : "") + (r.legMeters ? " " + m(r.legMeters) + " m legs" : "") + ")" : "");
     $("f-p2").textContent = fmt(r.flex) + " IQD";
-    $("f-d2").textContent = "first m² " + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " m² × " + fmt(FLEX_PER_M2) : "") + (Q > 1 ? ", per piece × " + Q : "");
+    $("f-d2").textContent = "first m² " + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " m² × " + fmt(FLEX_PER_M2) : "") + (Q > 1 ? ", per piece × " + Q : "") + (r.F === 2 ? " · 2nd face " + fmt(r.flex2) + (r.S === "diff" ? " (not identical)" : " (identical)") : "");
     $("f-p3").textContent = fmt(r.install) + " IQD";
-    $("f-d3").textContent = m(r.billArea) + " m² × " + fmt(INSTALL_PER_M2);
+    $("f-d3").textContent = m(r.billArea * r.F) + " m² × " + fmt(INSTALL_PER_M2) + (r.F === 2 ? " (2 faces)" : "");
 
     $("f-breakdown").innerHTML =
       row("Frame edge", "2 × (" + m(W / 100) + " + " + m(H / 100) + ") m × " + Q, m(r.meters) + " m") +
@@ -648,8 +674,9 @@ label.check[hidden] { display: none; }
       (LN ? row("Legs", LN + " × " + m(LH / 100) + " m, × " + Q, m(r.legMeters) + " m") : "") +
       row("Frame price", m(r.meters + r.barMeters + r.legMeters) + " m × " + fmt(r.rate) + " (" + r.T + "\" frame)", fmt(r.frame) + " IQD") +
       row("Flex area", m(W / 100) + " × " + m(H / 100) + " m = " + m(r.areaOne) + " m²" + (r.areaOne < 1 ? ", counted as 1 m²" : "") + " × " + Q, m(r.billArea) + " m²") +
-      row("Flex print", "(" + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " × " + fmt(FLEX_PER_M2) : "") + ") × " + Q, fmt(r.flex) + " IQD") +
-      row("Installation", m(r.billArea) + " m² × " + fmt(INSTALL_PER_M2), fmt(r.install) + " IQD") +
+      row(r.F === 2 ? "Flex print, 1st face" : "Flex print", "(" + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " × " + fmt(FLEX_PER_M2) : "") + ") × " + Q, fmt(r.flex - r.flex2) + " IQD") +
+      (r.F === 2 ? row("Flex print, 2nd face", (r.S === "diff" ? "not identical: (" + fmt(FLEX_FIRST_M2) + (r.extra > 0 ? " + " + m(r.extra) + " × " + fmt(FLEX_PER_M2) : "") + ")" : "identical: " + m(r.billOne) + " m² × " + fmt(FLEX_PER_M2)) + " × " + Q, fmt(r.flex2) + " IQD") : "") +
+      row("Installation", m(r.billArea * r.F) + " m² × " + fmt(INSTALL_PER_M2) + (r.F === 2 ? " (2 faces)" : ""), fmt(r.install) + " IQD") +
       '<tr class="sum"><td>Final price</td><td></td><td class="num">' + fmt(r.total) + ' IQD</td></tr>';
     last = { W: W, H: H, Q: Q, r: r };
   }
@@ -658,6 +685,8 @@ label.check[hidden] { display: none; }
   [vb, hb].forEach(function (el) { el.addEventListener("input", function () { manualBars = true; calc(); }); });
   $("f-auto").addEventListener("click", function () { manualBars = false; calc(); });
   $("f-type").addEventListener("change", calc);
+  faces.addEventListener("change", calc);
+  same.addEventListener("change", calc);
   legs.addEventListener("change", calc);
   [ln, lh].forEach(function (el) { el.addEventListener("input", calc); });
   $("f-form").addEventListener("submit", function (e) { e.preventDefault(); });
@@ -666,7 +695,7 @@ label.check[hidden] { display: none; }
     if (!last) return;
     var r = last.r;
     var text = "Flex with " + r.T + "\" iron frame: " + last.W + " × " + last.H + " cm\nQuantity: " + last.Q +
-      "\nFrame: " + fmt(r.frame) + " IQD" + (r.VB + r.HB ? " (incl. " + r.VB + " vertical, " + r.HB + " horizontal bars)" : "") + (r.LN ? ", " + r.LN + " legs × " + m(r.LH) + " cm" : "") + "\nFlex print: " + fmt(r.flex) + " IQD\nInstallation: " + fmt(r.install) + " IQD" +
+      "\nFrame: " + fmt(r.frame) + " IQD" + (r.VB + r.HB ? " (incl. " + r.VB + " vertical, " + r.HB + " horizontal bars)" : "") + (r.LN ? ", " + r.LN + " legs × " + m(r.LH) + " cm" : "") + "\nFlex print" + (r.F === 2 ? " (2 faces, " + (r.S === "diff" ? "not identical" : "identical") + ")" : "") + ": " + fmt(r.flex) + " IQD\nInstallation: " + fmt(r.install) + " IQD" +
       (last.Q > 1 ? "\nPrice per piece: " + fmt(r.perPiece) + " IQD" : "") + "\nTotal: " + fmt(r.total) + " IQD";
     var msg = $("f-copied");
     var done = function (ok) { msg.textContent = ok ? "Copied" : "Select and copy the total manually"; msg.hidden = false; setTimeout(function () { msg.hidden = true; }, 2000); };
