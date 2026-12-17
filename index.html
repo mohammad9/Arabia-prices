@@ -316,8 +316,8 @@ label.check[hidden] { display: none; }
     <div class="scroll"><table><tbody id="f-breakdown"></tbody></table></div>
   </section>
 
-  <p class="hint" style="margin:0">Iron frame 3,000 IQD per linear meter for 1", 4,500 for 1.5" · flex print 10,000 IQD for the first m² of each piece, then 6,000 per m² · installation 3,000 IQD per m² · a piece under 1 m² counts as 1 m² · cross bars and legs priced like the frame.</p>
-  <footer>Frame = 2 × (width + height) in meters × quantity × 3,000 IQD for 1" or 4,500 IQD for 1.5". Each piece under 1 m² is counted as 1 m². Flex print per piece = 10,000 IQD for the first m², then 6,000 IQD for each extra m², × quantity. Installation = counted m² × 3,000 IQD. Cross bars: one vertical bar when the width is over 120 cm, plus one more for every extra 150 cm (150–300 cm wide = 1 bar, up to 450 = 2); one horizontal bar when the height is over 200 cm, plus one more for every extra 200 cm. Bars are spaced evenly, priced like the frame (same price per meter), and the counts can be changed by hand. Legs (optional) stand under the bottom edge: number of legs × leg height, priced like the frame. Sizes are entered in cm.</footer>
+  <p class="hint" style="margin:0">Iron frame 3,000 IQD per linear meter for 1", 4,500 for 1.5" · flex print 10,000 IQD for the first m² of each piece, then 5,000 per m² · installation 3,000 IQD per m² · a piece under 1 m² counts as 1 m² · cross bars and legs priced like the frame.</p>
+  <footer>Frame = 2 × (width + height) in meters × quantity × 3,000 IQD for 1" or 4,500 IQD for 1.5". Each piece under 1 m² is counted as 1 m². Flex print per piece = 10,000 IQD for the first m², then 5,000 IQD for each extra m², × quantity. Installation = counted m² × 3,000 IQD. Cross bars: one vertical bar when the width is over 120 cm, plus one more for every extra 150 cm (150–300 cm wide = 1 bar, up to 450 = 2); one horizontal bar when the height is over 200 cm, plus one more for every extra 200 cm. Bars are spaced evenly, priced like the frame (same price per meter), and the counts can be changed by hand. Legs (optional) stand under the bottom edge: number of legs × leg height, priced like the frame. Sizes are entered in cm.</footer>
   </div>
 </div>
 
@@ -518,7 +518,7 @@ label.check[hidden] { display: none; }
   // ===== Settings — change flex prices here =====
   var FRAME_PRICES = { "1": 3000, "1.5": 4500 }; // iron frame, IQD per linear meter, by tube size (inches)
   var FLEX_FIRST_M2 = 10000;   // flex print, first m² of each piece
-  var FLEX_PER_M2 = 6000;      // flex print, each m² after the first
+  var FLEX_PER_M2 = 5000;      // flex print, each m² after the first
   var INSTALL_PER_M2 = 3000;   // installing the flex on the frame, IQD per m²
   var V_BAR_FROM = 120;        // vertical bars when width is over this (cm)
   var V_BAR_EVERY = 150;       // one more vertical bar for every 150 cm of width
