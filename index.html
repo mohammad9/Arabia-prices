@@ -137,6 +137,10 @@ label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; c
 label.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
 #f-legbox[hidden] { display: none; }
 #f-samewrap[hidden] { display: none; }
+.facechoice { display: grid; align-content: start; }
+.facechoice .t { font-weight: 600; font-size: .95rem; }
+.pick { color: var(--error); font-size: .85rem; font-weight: 600; }
+.pick[hidden] { display: none; }
 .checks { display: flex; flex-wrap: wrap; gap: 0 20px; }
 label.check[hidden] { display: none; }
 </style>
@@ -262,12 +266,12 @@ label.check[hidden] { display: none; }
               <option value="2">Two faces · وجهين</option>
             </select>
           </label>
-          <label for="f-same" id="f-samewrap" hidden>Second face · الوجه الثاني
-            <select id="f-same">
-              <option value="same" selected>Identical · متطابق</option>
-              <option value="diff">Not identical · غير متطابق</option>
-            </select>
-          </label>
+          <div id="f-samewrap" class="facechoice" hidden>
+            <span class="t">Second face · الوجه الثاني</span>
+            <label class="check" for="f-same1"><input type="checkbox" id="f-same1"> Identical · متطابق</label>
+            <label class="check" for="f-same2"><input type="checkbox" id="f-same2"> Not identical · غير متطابق</label>
+            <span class="pick" id="f-pick">Select one to calculate · اختر واحد للحساب</span>
+          </div>
         </div>
         <div class="row2">
           <label for="f-w">Width · العرض
@@ -543,7 +547,7 @@ label.check[hidden] { display: none; }
   // ==============================================
 
   var $ = function (id) { return document.getElementById(id); };
-  var w = $("f-w"), h = $("f-h"), q = $("f-q"), vb = $("f-vb"), hb = $("f-hb"), manualBars = false, legs = $("f-legs"), ln = $("f-ln"), lh = $("f-lh"), faces = $("f-faces"), same = $("f-same");
+  var w = $("f-w"), h = $("f-h"), q = $("f-q"), vb = $("f-vb"), hb = $("f-hb"), manualBars = false, legs = $("f-legs"), ln = $("f-ln"), lh = $("f-lh"), faces = $("f-faces"), same1 = $("f-same1"), same2 = $("f-same2");
   function autoBars(W, H) {
     return { v: W > V_BAR_FROM ? Math.max(1, Math.ceil(W / V_BAR_EVERY) - 1) : 0,
              h: H > H_BAR_FROM ? Math.max(1, Math.ceil(H / H_BAR_EVERY) - 1) : 0 };
@@ -635,6 +639,7 @@ label.check[hidden] { display: none; }
     if (!(HB >= 0) || Math.floor(HB) !== HB) { errors.push("Horizontal bars must be a whole number, 0 or more."); hb.classList.add("bad"); }
     $("f-legbox").hidden = !legs.checked;
     $("f-samewrap").hidden = faces.value !== "2";
+    $("f-pick").hidden = !(faces.value === "2" && !same1.checked && !same2.checked);
     var LN = 0, LH = 0;
     [ln, lh].forEach(function (el) { el.classList.remove("bad"); });
     if (legs.checked) {
@@ -655,7 +660,13 @@ label.check[hidden] { display: none; }
     err.hidden = true;
 
     var T = $("f-type").value;
-    var F = faces.value === "2" ? 2 : 1, S = same.value;
+    var F = faces.value === "2" ? 2 : 1, S = same2.checked ? "diff" : "same";
+    if (F === 2 && !same1.checked && !same2.checked) {   // two faces: wait until Identical / Not identical is ticked
+      ["f-total", "f-p1", "f-p2", "f-p3"].forEach(function (id) { $(id).textContent = "—"; });
+      ["f-per", "f-d1", "f-d2", "f-d3"].forEach(function (id) { $(id).textContent = ""; });
+      $("f-breakdown").innerHTML = ""; drawFrame(W, H, VB, HB, LN, LH);
+      last = null; return;
+    }
     var r = flexPrice(W, H, Q, VB, HB, T, LN, LH, F, S);
     drawFrame(W, H, VB, HB, LN, LH);
     $("f-cap").textContent = m(r.areaOne) + " m² · " + m(r.perim + r.barOne + r.legOne) + " m of frame per piece" + (LN ? " · " + LN + " legs × " + m(LH) + " cm" : "") + (VB ? " · vertical bars " + m(W / (VB + 1)) + " cm apart" : "") + (HB ? " · horizontal bars " + m(H / (HB + 1)) + " cm apart" : "");
@@ -686,7 +697,8 @@ label.check[hidden] { display: none; }
   $("f-auto").addEventListener("click", function () { manualBars = false; calc(); });
   $("f-type").addEventListener("change", calc);
   faces.addEventListener("change", calc);
-  same.addEventListener("change", calc);
+  same1.addEventListener("change", function () { if (same1.checked) same2.checked = false; calc(); });
+  same2.addEventListener("change", function () { if (same2.checked) same1.checked = false; calc(); });
   legs.addEventListener("change", calc);
   [ln, lh].forEach(function (el) { el.addEventListener("input", calc); });
   $("f-form").addEventListener("submit", function (e) { e.preventDefault(); });
